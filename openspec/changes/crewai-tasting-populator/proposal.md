@@ -8,40 +8,41 @@ Creating high-quality tasting content for Tasting Partner currently requires man
 
 - Propose a new CrewAI project that generates tasting JSON files compatible with the Tasting Partner tasting/template format used in `javierlopezjobs-mad/tasting-party-app`.
 - Add a multi-agent pipeline that, given a tasting theme (for example, "aceites de oliva virgen de Jaén"), produces a complete tasting draft:
-  - research/select candidate products on Amazon for the requested country marketplace (default `amazon.es`),
+  - select candidate products for the theme through a pluggable product-provider layer, where each provider is a dedicated agent/adapter behind a common interface (first provider: Awin; Amazon and others added later as separate provider agents),
   - verify/match products in Open Food Facts,
   - collect product facts and tasting notes from web sources,
   - compose tasting metadata and product list,
   - validate and export a JSON file,
   - optionally publish/update the file in a Cloudflare-hosted repository.
 - Define output as a template-definition JSON wrapper compatible with current Tasting Partner templates: `templateId`, `updatedAt`, and `locales` containing `tasting-share` envelopes (`version`, `kind: "tasting-share"`, `payload`).
-- Include Amazon product links per product and a tasting-level Amazon basket/cart link containing all selected products. Because the current Tasting Partner share/template product schema does not include product URLs or basket URLs, this proposal requires a small schema/app change in `tasting-party-app`.
+- Include provider-agnostic product links per product and an optional tasting-level basket/cart link containing the selected products. Each link carries a `provider` identifier (first version: `awin`) and a `url`, so the app can render and route links generically without hard-coding any single marketplace. Because the current Tasting Partner share/template product schema does not include product URLs or basket URLs, this proposal requires a small schema/app change in `tasting-party-app`.
 
 ## Capabilities
 
 ### New Capabilities
-- `crewai-tasting-populator`: A CrewAI project that generates theme-based tasting JSON drafts from Amazon and Open Food Facts data, enriches them with tasting notes, validates them against Tasting Partner format expectations, and prepares them for Cloudflare repository publication.
+- `crewai-tasting-populator`: A CrewAI project that generates theme-based tasting JSON drafts from pluggable product-provider integrations (Awin first, one agent per provider) and Open Food Facts data, enriches them with tasting notes, validates them against Tasting Partner format expectations, and prepares them for Cloudflare repository publication.
 
 ### Modified Capabilities
-- `tasting-templates` (in `tasting-party-app`): Extend template/share-compatible content to carry optional commerce/source links needed by generated tastings: per-product Amazon URL and tasting-level Amazon basket URL, while preserving backward compatibility with existing templates.
-- `tasting-sharing` (in `tasting-party-app`, if shared payload parity is desired): Decide whether new optional link fields are included in share payloads/import validation; if not, template-only fields must be explicitly handled by template instantiation/sanitization.
+- `tasting-templates` (in `tasting-party-app`): Extend template/share-compatible content to carry optional provider-agnostic commerce/source links needed by generated tastings: per-product URL plus provider id and a tasting-level basket/cart URL plus provider id, while preserving backward compatibility with existing templates.
+- `tasting-sharing` (in `tasting-party-app`, if shared payload parity is desired): Decide whether the new optional provider/link fields are included in share payloads/import validation; if not, template-only fields must be explicitly handled by template instantiation/sanitization.
 
 ## Impact
 
 - **New project/codebase**: A Python CrewAI project (agents, tasks, tools, config, and CLI/runner) for tasting generation. Proposed location is a new repository or a dedicated directory; this proposal does not create that implementation.
 - **External integrations**:
-  - Amazon marketplace product discovery and product links (`amazon.es` by default, configurable by country/domain).
-  - Amazon multi-item cart link generation using the Add to Cart form format (`https://www.amazon.<domain>/gp/aws/cart/add.html?ASIN.1=...&Quantity.1=...&AssociateTag=...`), with affiliate tag configuration when required.
+  - Pluggable product-provider layer: each provider is implemented as its own agent/adapter exposing a common interface (search/select products, build product link, optionally build basket/cart link). The first implementation targets **Awin**; additional marketplaces (for example Amazon) can be added later as separate provider agents without changing the tasting schema or downstream pipeline.
+  - Awin product discovery and deep links, with affiliate/publisher configuration.
+  - Basket/cart links modeled as a provider-specific capability: not every provider exposes a single multi-item cart, so the tasting-level basket link is optional and the app must degrade gracefully (for example, falling back to individual product links).
   - Open Food Facts API/search for product verification and structured product data.
   - Web search/fetch for tasting notes and descriptions, with source capture.
   - Cloudflare repository publication path (GitHub repo update, R2/KV/D1, or Pages content repo) to be selected during implementation.
 - **Tasting Partner app changes required** (in `javierlopezjobs-mad/tasting-party-app`):
-  - Add optional fields to template/product handling, e.g. `amazonUrl` on products and `amazonBasketUrl`/`basketUrl` on payload/template metadata; confirm exact field names with app maintainers.
-  - Update TypeScript types, sanitization, template loader, and any UI that should render "Buy on Amazon" / "Open basket" actions.
-  - Keep existing templates valid; unknown/optional fields must not break older app versions unless a deliberate version bump is chosen.
-  - Update OpenSpec specs and tests for template/sharing formats if fields enter shared envelopes.
+  - Add optional provider-agnostic fields to template/product handling, e.g. per-product `url` plus `provider` (such as `{ provider: "awin", url }`) and a tasting-level `basketUrl` plus `basketProvider` (or nested `basket: { provider, url }`); confirm exact field names with app maintainers.
+  - Update TypeScript types, sanitization, template loader, and any UI that should render "Buy" / "Open basket" actions driven by the provider id rather than a hard-coded marketplace.
+  - Keep existing templates valid; unknown/optional provider/link fields must not break older app versions unless a deliberate version bump is chosen, and missing basket links must not break rendering.
+  - Update OpenSpec specs and tests for template/sharing formats if link fields enter shared envelopes.
 - **Data quality/safety**:
-  - Product matches must record confidence and evidence (Amazon ASIN/URL, OFF product code/URL); low-confidence matches should be flagged for review, not silently published.
+  - Product matches must record confidence and evidence (provider product id/URL, OFF product code/URL); low-confidence matches should be flagged for review, not silently published.
   - Generated content must avoid fabricated nutrition/rating data, matching current template constraints.
-  - Affiliate/disclosure requirements and Amazon API/scraping terms must be reviewed before production use.
-- **Non-goals (initial)**: fully automated unsupervised publishing, automatic price tracking, user-authored remote catalog UI, or modifying existing tasting ratings/persistence behavior beyond optional link fields.
+  - Affiliate/disclosure requirements and provider API/scraping terms (starting with Awin) must be reviewed before production use.
+- **Non-goals (initial)**: providers beyond Awin in the first version, fully automated unsupervised publishing, automatic price tracking, user-authored remote catalog UI, or modifying existing tasting ratings/persistence behavior beyond optional link fields.
