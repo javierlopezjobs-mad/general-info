@@ -43,3 +43,18 @@ A tasting template SHALL be able to carry an optional commerce link per starter 
 #### Scenario: Unknown provider is preserved and rendered generically
 - **WHEN** a template link uses a provider identifier the app does not recognise
 - **THEN** the link is preserved and shown with a generic label rather than being dropped
+
+### Requirement: Templates may come from the bundled set or the remote catalog
+The system SHALL offer templates from the bundled set and from the remote catalog, SHALL keep bundled templates available when the catalog is unavailable, and SHALL treat a catalog entry with the same stable identifier as an update to that template rather than as a duplicate.
+
+#### Scenario: Bundled and catalog templates are both offered
+- **WHEN** the app has a successful catalog cache and bundled templates
+- **THEN** the user can choose from both sources in one template list
+
+#### Scenario: A catalog entry updates a bundled template
+- **WHEN** the catalog contains a template with the same stable identifier as a bundled template
+- **THEN** the app uses the catalog version as the update rather than showing two entries
+
+#### Scenario: The catalog is unavailable
+- **WHEN** the catalog has never synced or the latest sync failed
+- **THEN** the bundled templates remain available

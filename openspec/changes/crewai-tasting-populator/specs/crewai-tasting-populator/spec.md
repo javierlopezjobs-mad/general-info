@@ -104,15 +104,19 @@ A generated draft SHALL be validated against the expected template envelope and 
 - **THEN** validation drops or rejects it rather than exporting it
 
 ### Requirement: Publication is optional and reviewable
-The pipeline SHALL be able to publish a validated draft to the configured Cloudflare-hosted repository and SHALL NOT publish without a validated, review-approved draft.
+The pipeline SHALL be able to publish a validated draft to the configured Cloudflare Pages catalog and SHALL NOT publish without a validated, review-approved draft.
 
 #### Scenario: A validated draft is published
 - **WHEN** a validated and approved draft is published
-- **THEN** the target repository receives the generated file
+- **THEN** the catalog receives the tasting JSON and a corresponding manifest entry
+
+#### Scenario: The catalog surface is regenerated
+- **WHEN** a tasting is published to the catalog
+- **THEN** its HTML page, the catalog index, and the discovery artifacts are regenerated from the same validated JSON
 
 #### Scenario: Publication fails
 - **WHEN** publication fails
-- **THEN** the pipeline reports the failure and leaves any existing published file unchanged
+- **THEN** the pipeline reports the failure and leaves any existing published tasting file and page unchanged
 
 ### Requirement: Affiliate terms and disclosure are reviewed before production
 Before production use the project SHALL document the selected provider's terms and the required affiliate disclosure.

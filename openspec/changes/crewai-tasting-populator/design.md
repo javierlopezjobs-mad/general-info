@@ -4,11 +4,15 @@ Tasting Partner currently ships a small set of curated tasting templates: JSON f
 
 This change lives in `javierlopezjobs-mad/general-info` as planning artifacts for a new CrewAI project, but the consuming schema lives in `javierlopezjobs-mad/tasting-party-app`. The proposal has been revised so commerce links are provider-agnostic rather than Amazon-specific: the first provider is Awin, and future providers (for example Amazon) are added as separate provider agents without changing the tasting schema.
 
+Published tastings are no longer only files the app downloads. The proposal now defines a Cloudflare Pages catalog that serves, for every tasting, a human-readable HTML page (optimised for search engines and LLM discovery), the raw tasting JSON the app consumes, a catalog index, and a machine-readable manifest. The app syncs the manifest in the background on launch, caches what it downloads, and keeps working offline from bundled templates and the last successful cache.
+
 ## Goals / Non-Goals
 
 **Goals:**
 - Define a provider-agnostic commerce-link model shared by generated templates, template instantiation, and shared tastings.
 - Define a pluggable provider interface with one agent/adapter per provider; implement Awin first.
+- Define a static Cloudflare Pages catalog that publishes readable HTML, raw JSON, a catalog index, a manifest, and SEO/LLM discovery artifacts for every tasting.
+- Define a non-blocking on-launch catalog sync that downloads only new/changed tastings, validates and caches them, merges them with bundled templates, and degrades gracefully offline.
 - Keep the app change additive and backward compatible: existing templates and older app versions keep working.
 - Produce reviewable, schema-validated tasting JSON drafts with evidence for product matches.
 - Keep the implementation planning-only in this change (no code yet).
@@ -16,7 +20,8 @@ This change lives in `javierlopezjobs-mad/general-info` as planning artifacts fo
 **Non-Goals:**
 - Implementing the CrewAI project or any app code in this change.
 - Providers beyond Awin in the first version; Amazon is a later provider agent.
-- Fully automated unsupervised publishing, price tracking, or a remote catalog UI.
+- Fully automated unsupervised publishing, price tracking, or an in-app catalog administration UI.
+- A dynamic CMS, server-side rendering, custom analytics, or user accounts on the public pages.
 - Changing ratings, nutrition handling, or other existing tasting behaviour.
 - Reworking the share-link transport beyond accepting optional link fields.
 
@@ -89,6 +94,45 @@ Preserve a link only when it is a record with a non-empty string `provider` and 
 
 **Alternatives considered:** accept any string URL (rejected: unsafe); reject unknown providers entirely (rejected: blocks forward compatibility).
 
+### Decision: Publish a static catalog on Cloudflare Pages with HTML, raw JSON, and a manifest
+
+The catalog is a static site deployed to Cloudflare Pages. Every published tasting is rendered in one build from the same validated template JSON, producing:
+
+- a human-readable HTML page at a stable, locale-aware slug (for example `/en/tastings/olive-oil-jaen/`),
+- the raw tasting JSON at a parallel path (for example `/en/tastings/olive-oil-jaen.json`) for the app and for reviewers,
+- links between the HTML and the JSON,
+- a catalog index page listing available tastings,
+- a machine-readable manifest listing each tasting's `templateId`, `updatedAt`, locales, HTML URL, JSON URL, and optional content hash,
+- `sitemap.xml`, `robots.txt`, and `llms.txt`.
+
+**Why:** one validated input rendered into every output means HTML and JSON cannot drift. Static Pages hosting is cheap and reliable, the HTML gives a direct way to review a tasting in the browser, and the raw JSON keeps the app contract explicit. A manifest lets the app discover and fetch only what changed instead of downloading everything.
+
+**Alternatives considered:** JSON-only catalog (rejected: no SEO/LLM surface and no easy human validation); server-side rendering or a CMS (rejected: overkill for static content and outside the non-goals); client-rendered HTML (rejected: poor crawler/LLM discovery).
+
+### Decision: HTML is optimised for search engines and LLM discovery, not just humans
+
+Each page SHALL use semantic headings and a clear product list, a descriptive title and meta description, a canonical URL, per-locale `hreflang` alternates, Open Graph/Twitter metadata, and schema.org structured data (for example `ItemList`/`Product` with offer URLs and barcodes where available). Pages SHALL show sources and the `updatedAt` freshness marker and SHALL link to the raw JSON. Structured data and page copy MUST be derived only from the validated JSON and MUST NOT introduce ratings, nutrition, or other claims the JSON does not contain.
+
+**Why:** readable, structured, crawlable pages serve search engines and LLM agents while still being the fastest way for a human to validate the generated content. Deriving everything from one source prevents marketing copy from drifting ahead of the actual data.
+
+**Alternatives considered:** only meta tags without structured data (weaker discovery); rich marketing copy written separately (rejected: drifts from the data and risks fabricated claims).
+
+### Decision: The app syncs a manifest and fetches only changed tastings
+
+The manifest is the app's contract. On launch the app makes a background HTTPS request for the manifest, compares each entry's `updatedAt`/hash against what it already has, and downloads only new or changed JSON files. Downloaded files are validated through the existing template/share path, cached locally, and merged with the bundled templates. The app consumes manifest and JSON only; it never downloads or renders the HTML catalog pages. The sync is non-blocking, bounded by timeout and size caps, and a failure leaves bundled templates and the previous cache untouched. In the first version the lifecycle is add-and-update: entries absent from the manifest stay in the cache until overwritten, and pruning is a later decision.
+
+**Why:** fetching only changes keeps launch cheap and resilient, while the manifest keeps the catalog from being on the app's critical path. Keeping absent entries avoids surprising removals when a catalog entry is temporarily missing.
+
+**Alternatives considered:** download the whole catalog every launch (rejected: wasteful and flaky); bundle-only templates (rejected: requires an app update per tasting); fetch and display HTML in a WebView (rejected: the app needs data, not a page).
+
+### Decision: Catalog input is untrusted and sync cannot corrupt local state
+
+Treat the manifest and every downloaded file as untrusted: HTTPS only, response-size and file-count caps, timeouts, manifest shape validation, and the same sanitisation and version checks used for templates and shares. Unsupported manifest or envelope versions are skipped or rejected without touching cached or bundled templates. Publishing only ever happens after validation and review, so the catalog cannot contain an unvalidated draft.
+
+**Why:** the catalog is a remote input that will evolve independently of app releases. Failing closed on invalid data, and never blocking startup, keeps a bad deploy from breaking the app.
+
+**Alternatives considered:** trusting the catalog because it is first-party (rejected: a bad deploy or compromised account should not be able to corrupt the app's templates).
+
 ### Decision: Evidence and confidence gate publication
 
 Each generated product records provider identity/URL and Open Food Facts code/URL as evidence. Low-confidence matches are flagged for human review and are not auto-published.
@@ -110,19 +154,34 @@ Use CrewAI for agents/tasks, Pydantic models for the generated JSON, and a JSON-
 - **Backward compatibility drift** → keep fields optional, add fixtures proving older sanitisation still works, and avoid a version bump.
 - **Cross-repo spec ownership** → the app-side deltas live here as planning artifacts but must be applied and validated in `tasting-party-app` when implemented.
 - **Content quality / fabrication** → require evidence fields, confidence scores, and a review gate before publication.
+- **Catalog outage or a bad deploy** → make sync non-blocking, keep the last successful cache and bundled templates, and never let a failed sync alter local state.
+- **HTML/JSON drift** → render every output from the same validated JSON in one build; treat the JSON as the single source of truth.
+- **Structured-data or page-copy fabrication** → derive structured data and copy only from validated fields, and add golden tests that compare rendered claims to the JSON.
+- **Duplicate or conflicting localized pages** → emit one canonical URL per locale, `hreflang` alternates, and a sitemap so search engines do not see competing duplicates.
+- **Manifest schema evolution** → version the manifest, ignore unknown fields, and keep the app tolerant of missing optional fields.
+- **Unreviewed drafts being indexed** → publish only approved drafts; use `noindex`/staging for anything not approved.
+- **Launch-time network cost or privacy concerns** → keep the sync in the background, non-blocking, and limited to the manifest plus changed tastings; document exactly what is fetched.
 
 ## Migration Plan
 
-1. **App first:** ship the tolerant parser/types change (accept and preserve optional `link`/`basket`, drop invalid) before any template carries links. Existing templates remain valid because the fields are optional.
-2. **Templates second:** publish templates that include links; older app versions ignore them, newer versions use them.
-3. **CrewAI last:** generate drafts with Awin links, validate the envelope, and publish through the chosen Cloudflare path only after review.
-4. **Rollback:** remove link fields from templates; the app keeps working because it treats them as optional. No stored-data migration is needed.
+1. **App schema first:** ship the tolerant parser/types change (accept and preserve optional `link`/`basket`, drop invalid) before any template carries links. Existing templates remain valid because the fields are optional.
+2. **Catalog sync next:** ship the non-blocking manifest sync with an empty or bundled-only catalog, proving cache, merge, and offline fallback before real content exists.
+3. **Publish JSON and manifest:** deploy the validated tasting JSON files and manifest to Cloudflare Pages; older app versions simply ignore the catalog.
+4. **Enable HTML and discovery artifacts:** render per-tasting pages, index, sitemap, robots, `llms.txt`, and structured data from the same validated JSON, and verify them in staging.
+5. **CrewAI last:** generate drafts with Awin links, validate the envelope, review, and publish through the chosen Cloudflare path.
+6. **Rollback:** stop publishing and point the app at an empty manifest or disable sync; cached and bundled templates keep the app working. Removing catalog pages does not require an app release, and no stored-data migration is needed.
 
 ## Open Questions
 
 - Confirm final app field names and shape (`link`/`basket` vs alternatives) with app maintainers.
 - Decide whether unknown providers should be preserved and rendered generically or rejected.
-- Select the Cloudflare publication path (GitHub repo update, R2/KV/D1, or Pages content repo).
+- Select the Cloudflare Pages deploy mechanism (Direct Upload vs a Git-backed Pages project).
+- Define the manifest schema and version, and whether entries absent from the manifest should eventually be pruned from the app cache.
+- Choose the slug strategy and localized URL scheme (per-locale paths vs query/locale prefixes) and confirm canonical/`hreflang` behaviour.
+- Choose the static HTML generator and whether it runs in the CrewAI project or a separate build step.
+- Decide the `llms.txt` contents and which schema.org types best represent a tasting without implying ratings.
+- Define cache headers and conditional-request behaviour (ETag/Last-Modified vs `updatedAt`/hash comparison).
+- Decide how catalog tastings are surfaced relative to bundled templates in the app UI.
 - Confirm Awin basket feasibility and affiliate-disclosure copy/location.
 - Decide whether share/template parity is acceptable long term or links should be template-only.
 - Define the confidence threshold and the review workflow for low-confidence matches.
