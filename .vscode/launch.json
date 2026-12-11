@@ -13,6 +13,7 @@
       "env": {
         "PYTHONPATH": "${workspaceFolder}/crewai-tasting-populator/src"
       },
+      "envFile": "${workspaceFolder}/crewai-tasting-populator/.env",
       "console": "integratedTerminal"
     },
     {
@@ -22,8 +23,8 @@
       "module": "tasting_populator.cli",
       "args": [
         "catalog",
+        "--templates",
         "${workspaceFolder}/crewai-tasting-populator/examples/templates",
-        "${workspaceFolder}/crewai-tasting-populator/output/templates",
         "--site-url",
         "https://tastings.example.com",
         "--output",
@@ -33,6 +34,7 @@
       "env": {
         "PYTHONPATH": "${workspaceFolder}/crewai-tasting-populator/src"
       },
+      "envFile": "${workspaceFolder}/crewai-tasting-populator/.env",
       "console": "integratedTerminal"
     }
   ]

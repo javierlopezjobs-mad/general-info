@@ -5,6 +5,8 @@ import json
 import sys
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 from tasting_populator.catalog import build_catalog
 from tasting_populator.config import PipelineConfig
 from tasting_populator.export import export_draft, export_template, load_drafts, load_templates
@@ -125,7 +127,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _load_env() -> None:
+    candidates = (
+        Path.cwd() / ".env",
+        Path(__file__).resolve().parents[2] / ".env",
+    )
+    for path in candidates:
+        if path.exists():
+            load_dotenv(path)
+            return
+
+
 def main(argv: list[str] | None = None) -> int:
+    _load_env()
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "providers":

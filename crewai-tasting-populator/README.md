@@ -30,20 +30,33 @@ pip install -e ".[crew]"
 
 ## Configuration
 
+The CLI loads a local `.env` file automatically. Copy the template and fill in
+the Awin values; `.env` is gitignored and must never be committed.
+
+```bash
+cp .env.example .env
+```
+
+Secrets should live only in `.env` for local runs and in your CI/deploy
+provider's secret store; commit `.env.example` with placeholders instead.
+
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `AWIN_PUBLISHER_ID` | Awin | Awin publisher id |
 | `AWIN_ACCESS_TOKEN` | Awin | Awin API token |
 | `AWIN_ADVERTISER_ID` | Awin | Awin advertiser/merchant id used in deep links |
-| `AWIN_PRODUCT_FEED_URL` | Awin | Product feed URL used for search |
+| `AWIN_PRODUCT_FEED_URL` | generate | Product feed URL used for search |
 | `AWIN_MARKET` | no | Market code, default `es` |
 | `AWIN_API_BASE` | no | Awin API base, default `https://api.awin.com` |
 | `PROVIDER` | no | Provider id, default `awin` |
 | `TASTING_LOCALES` | no | Comma-separated locales, default `en,es` |
 | `MIN_MATCH_CONFIDENCE` | no | Review threshold, default `0.75` |
+| `CATALOG_CONTACT` | no | Contact line, default `hello@tasting.party` |
+| `PUBLISH` | no | Set `true` to deploy after building, default `false` |
 | `CATALOG_SITE_URL` | publish | Public catalog base URL |
 | `CLOUDFLARE_PAGES_PROJECT` | publish | Pages project name |
 | `TASTING_APPROVED` | publish | `true` only for reviewed drafts |
+| `OUTPUT_DIR` | no | Build output directory, default `output` |
 
 ## Usage
 
