@@ -1,7 +1,7 @@
 {
   "templateId": "olive-oil-jaen",
   "query": "aceite de oliva virgen extra Jaén",
-  "market": "es",
+  "markets": ["es"],
   "names": {
     "en": "Jaén extra virgin olive oils",
     "es": "Aceites de oliva virgen extra de Jaén"

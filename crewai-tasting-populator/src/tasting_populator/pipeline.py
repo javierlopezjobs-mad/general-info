@@ -4,6 +4,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
+from tasting_populator.config import DEFAULT_MARKETS
 from tasting_populator.models import (
     SHARE_VERSION,
     CandidateProduct,
@@ -28,7 +29,8 @@ class ThemeRequest:
     query: str
     names: dict[str, str]
     descriptions: dict[str, str] = field(default_factory=dict)
-    market: str = "es"
+    market: str | None = None
+    markets: list[str] = field(default_factory=list)
     limit: int = 10
     source_urls: dict[str, dict[str, list[str]]] = field(default_factory=dict)
     """locale -> product name -> source URLs used to collect that locale's notes."""
@@ -36,6 +38,24 @@ class ThemeRequest:
 
 def _today() -> str:
     return date.today().isoformat()
+
+
+def _search_markets(
+    provider: ProductProvider, request: ThemeRequest, markets: Sequence[str]
+) -> list[CandidateProduct]:
+    candidates: list[CandidateProduct] = []
+    seen: set[object] = set()
+    for market in markets:
+        for candidate in provider.search(request.query, market, request.limit):
+            key: object = candidate.barcode or (
+                candidate.name.lower(),
+                (candidate.brand or "").lower(),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            candidates.append(candidate)
+    return candidates[: request.limit]
 
 
 def _product_fields(candidate: CandidateProduct, link: CommerceLink | None) -> dict:
@@ -58,8 +78,14 @@ def generate_draft(
     locales: tuple[str, ...] = ("en", "es"),
     min_confidence: float = 0.75,
     note_collector: NoteCollector | None = None,
+    markets: Sequence[str] | None = None,
 ) -> TastingDraft:
-    candidates = provider.search(request.query, request.market, request.limit)
+    resolved_markets = tuple(
+        markets
+        or request.markets
+        or ([request.market] if request.market else DEFAULT_MARKETS)
+    )
+    candidates = _search_markets(provider, request, resolved_markets)
     links = {candidate.name: provider.build_product_link(candidate) for candidate in candidates}
     basket = provider.build_basket_link(candidates)
 

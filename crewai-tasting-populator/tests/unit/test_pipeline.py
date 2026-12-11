@@ -100,3 +100,67 @@ def test_low_confidence_flags_review():
     )
     assert draft.reviewRequired is True
     assert draft.evidence[0].reviewRequired is True
+
+
+class MarketProvider(FakeProvider):
+    def __init__(self) -> None:
+        super().__init__(barcode=None)
+        self.searched: list[str] = []
+
+    def search(self, query: str, market: str, limit: int = 10) -> list[CandidateProduct]:
+        self.searched.append(market)
+        return [
+            CandidateProduct(
+                provider="fake",
+                providerProductId=market,
+                name=f"Olive {market}",
+                brand="Brand",
+                url=f"https://merchant.example/{market}",
+            )
+        ]
+
+
+def test_generate_draft_searches_multiple_markets():
+    request = ThemeRequest(
+        theme_id="olive-oil",
+        query="olive oil",
+        names={"en": "Olive oil", "es": "Aceite de oliva"},
+        market="es",
+        markets=["es", "fr"],
+    )
+    provider = MarketProvider()
+    draft = generate_draft(
+        request, provider, FakeOffClient(None), note_collector=_collector
+    )
+    assert provider.searched == ["es", "fr"]
+    names = [product.name for product in draft.locales["en"].payload.products]
+    assert names == ["Olive es", "Olive fr"]
+
+
+def test_generate_draft_dedupes_across_markets():
+    class DuplicateProvider(FakeProvider):
+        def search(
+            self, query: str, market: str, limit: int = 10
+        ) -> list[CandidateProduct]:
+            return [
+                CandidateProduct(
+                    provider="fake",
+                    providerProductId=market,
+                    name=f"Olive {market}",
+                    brand="Brand",
+                    url=f"https://merchant.example/{market}",
+                    barcode="1234567890123",
+                )
+            ]
+
+    request = ThemeRequest(
+        theme_id="olive-oil",
+        query="olive oil",
+        names={"en": "Olive oil"},
+        markets=["es", "fr"],
+    )
+    draft = generate_draft(
+        request, DuplicateProvider(), FakeOffClient(None), note_collector=_collector
+    )
+    names = [product.name for product in draft.locales["en"].payload.products]
+    assert names == ["Olive es"]

@@ -30,6 +30,9 @@ class ProductProvider(Protocol):
 - Keep merchant/advertiser/program ids per product in `CandidateProduct.merchantId`;
   a single global advertiser id does not work for multi-merchant feeds. A global
   config value is only a fallback for feeds that omit the id.
+- `search` is called once per market. Providers that have no per-market feeds can
+  filter one feed by its entries; providers with separate feeds should map
+  `market -> feed URL` in configuration (Awin uses `AWIN_PRODUCT_FEEDS`).
 
 The first provider is Awin. Amazon can be added later as its own adapter without
 touching the catalog, the template schema, or the app contract.

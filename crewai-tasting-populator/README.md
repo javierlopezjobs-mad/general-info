@@ -45,8 +45,9 @@ provider's secret store; commit `.env.example` with placeholders instead.
 | `AWIN_PUBLISHER_ID` | Awin | Awin publisher id |
 | `AWIN_ACCESS_TOKEN` | Awin | Awin API token |
 | `AWIN_ADVERTISER_ID` | no | Optional fallback; advertiser/program ids are read per product from the feed |
-| `AWIN_PRODUCT_FEED_URL` | generate | Product feed URL used for search |
-| `AWIN_MARKET` | no | Market code, default `es` |
+| `AWIN_PRODUCT_FEEDS` | generate | JSON array of `{ "url", "market" }` feeds; supports multiple markets/advertisers |
+| `AWIN_PRODUCT_FEED_URL` | generate | Legacy single feed used for all markets when `AWIN_PRODUCT_FEEDS` is unset |
+| `AWIN_MARKETS` | no | Comma-separated markets searched together, default `es` (legacy `AWIN_MARKET` also accepted) |
 | `AWIN_API_BASE` | no | Awin API base, default `https://api.awin.com` |
 | `PROVIDER` | no | Provider id, default `awin` |
 | `TASTING_LOCALES` | no | Comma-separated locales, default `en,es` |
@@ -87,7 +88,7 @@ previously published files untouched.
 {
   "templateId": "olive-oil-jaen",
   "query": "aceite de oliva virgen extra Jaén",
-  "market": "es",
+  "markets": ["es", "fr"],
   "names": { "en": "Jaén extra virgin olive oils", "es": "Aceites de oliva virgen extra de Jaén" },
   "descriptions": { "en": "…", "es": "…" },
   "sourceUrls": {
@@ -96,6 +97,11 @@ previously published files untouched.
   }
 }
 ```
+
+`markets` can list several countries at once; each is searched and results are
+merged with duplicates (same barcode, or same name/brand) removed. A single
+`market` string is still accepted. When both are absent, `AWIN_MARKETS` from the
+environment is used.
 
 ## Deploy mechanism
 

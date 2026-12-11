@@ -25,7 +25,8 @@ def _request_from_file(path: Path) -> ThemeRequest:
         query=data["query"],
         names=data["names"],
         descriptions=data.get("descriptions", {}),
-        market=data.get("market", "es"),
+        market=data.get("market"),
+        markets=list(data.get("markets", [])),
         limit=int(data.get("limit", 10)),
         source_urls=data.get("sourceUrls", {}),
     )
@@ -51,12 +52,16 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     config = PipelineConfig.from_env()
     request = _request_from_file(Path(args.request))
     provider = create_provider(args.provider or config.provider, config)
+    default_markets = (
+        None if request.markets or request.market else list(config.markets)
+    )
     draft = generate_draft(
         request,
         provider,
         OffClient(),
         locales=tuple(args.locale or config.locales),
         min_confidence=args.min_confidence or config.min_confidence,
+        markets=default_markets,
     )
     output = Path(args.output_dir)
     definition = to_template_definition(draft)

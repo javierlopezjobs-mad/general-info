@@ -51,26 +51,56 @@ class AwinProvider:
     def __init__(self, config: AwinConfig, http_get: HttpGetter | None = None) -> None:
         self._config = config
         self._http_get = http_get or _default_http_get
+        self._feed_cache: dict[str, bytes] = {}
 
     def search(self, query: str, market: str, limit: int = 10) -> list[CandidateProduct]:
-        if not self._config.feed_url:
+        feed_specs = self._feed_specs(market)
+        if not feed_specs:
             raise ValueError(
-                "AWIN_PRODUCT_FEED_URL is required to search Awin products"
+                "AWIN_PRODUCT_FEEDS or AWIN_PRODUCT_FEED_URL is required to search Awin products"
             )
-        headers = {
-            "Authorization": f"Bearer {self._config.access_token}",
-            "x-api-key": self._config.access_token,
-            "Accept": "application/json",
-        }
-        raw = self._http_get(self._config.feed_url, headers)
-        products = self._parse_feed(json.loads(raw), market)
         tokens = [token for token in query.lower().split() if token]
-        matches = [
-            product
-            for product in products
-            if all(token in self._haystack(product) for token in tokens)
-        ]
+        matches: list[CandidateProduct] = []
+        seen: set[object] = set()
+        for url, feed_market in feed_specs:
+            raw = self._load_feed(url)
+            products = self._parse_feed(json.loads(raw), market, feed_market)
+            for product in products:
+                if not all(token in self._haystack(product) for token in tokens):
+                    continue
+                key: object = (
+                    product.barcode
+                    or product.providerProductId
+                    or (product.name.lower(), (product.brand or "").lower())
+                )
+                if key in seen:
+                    continue
+                seen.add(key)
+                matches.append(product)
         return matches[:limit]
+
+    def _feed_specs(self, market: str) -> list[tuple[str, str]]:
+        if self._config.feeds:
+            return [
+                (feed.url, feed.market)
+                for feed in self._config.feeds
+                if not feed.market or feed.market.lower() == market.lower()
+            ]
+        if self._config.feed_url:
+            return [(self._config.feed_url, "")]
+        return []
+
+    def _load_feed(self, url: str) -> bytes:
+        cached = self._feed_cache.get(url)
+        if cached is None:
+            headers = {
+                "Authorization": f"Bearer {self._config.access_token}",
+                "x-api-key": self._config.access_token,
+                "Accept": "application/json",
+            }
+            cached = self._http_get(url, headers)
+            self._feed_cache[url] = cached
+        return cached
 
     def build_product_link(self, product: CandidateProduct) -> CommerceLink | None:
         if product.url is None:
@@ -96,7 +126,9 @@ class AwinProvider:
         return " ".join(parts).lower()
 
     @staticmethod
-    def _parse_feed(payload: Any, market: str) -> list[CandidateProduct]:
+    def _parse_feed(
+        payload: Any, market: str, feed_market: str = ""
+    ) -> list[CandidateProduct]:
         entries = payload.get("products") if isinstance(payload, dict) else payload
         if not isinstance(entries, list):
             raise ValueError("Awin product feed did not contain a product list")
@@ -104,7 +136,9 @@ class AwinProvider:
         for entry in entries:
             if not isinstance(entry, dict):
                 continue
-            entry_market = str(entry.get("market") or entry.get("country") or market)
+            entry_market = str(
+                entry.get("market") or entry.get("country") or feed_market or market
+            )
             if entry_market and entry_market.lower() != market.lower():
                 continue
             name = entry.get("name") or entry.get("product_name") or entry.get("title")

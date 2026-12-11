@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from tasting_populator.config import AwinConfig
+from tasting_populator.config import AwinConfig, AwinFeed
 from tasting_populator.providers.awin import AwinProvider
 
 FEED = {
@@ -50,7 +50,7 @@ def _config(**overrides) -> AwinConfig:
         publisher_id="publisher",
         access_token="token",
         advertiser_id="",
-        market="es",
+        markets=("es",),
         feed_url="https://feed.example/products.json",
     )
     values.update(overrides)
@@ -113,7 +113,7 @@ def test_basket_is_optional():
 
 def test_search_requires_feed_url():
     provider = AwinProvider(_config(feed_url=""), http_get=_feed_getter)
-    with pytest.raises(ValueError, match="AWIN_PRODUCT_FEED_URL"):
+    with pytest.raises(ValueError, match="AWIN_PRODUCT_FEEDS or AWIN_PRODUCT_FEED_URL"):
         provider.search("olive", "es")
 
 
@@ -127,3 +127,73 @@ def test_config_requires_publisher_and_token_only(monkeypatch):
     monkeypatch.setenv("AWIN_ACCESS_TOKEN", "token")
     config = AwinConfig.from_env()
     assert config.advertiser_id == ""
+
+
+def test_search_uses_market_specific_feeds_and_caches_them():
+    feeds = (
+        AwinFeed(url="https://feed.example/es.json", market="es"),
+        AwinFeed(url="https://feed.example/fr.json", market="fr"),
+    )
+    requested: list[str] = []
+
+    def getter(url, headers):
+        requested.append(url)
+        if url.endswith("es.json"):
+            return json.dumps(
+                {
+                    "products": [
+                        {
+                            "id": "es1",
+                            "advertiser_id": "adv-es",
+                            "name": "Spanish Olive Oil",
+                            "url": "https://es.example/oil",
+                            "market": "es",
+                        }
+                    ]
+                }
+            ).encode()
+        return json.dumps(
+            {
+                "products": [
+                    {
+                        "id": "fr1",
+                        "advertiser_id": "adv-fr",
+                        "name": "French Olive Oil",
+                        "url": "https://fr.example/oil",
+                        "market": "fr",
+                    }
+                ]
+            }
+        ).encode()
+
+    provider = AwinProvider(_config(feeds=feeds), http_get=getter)
+    assert [item.name for item in provider.search("olive oil", "es")] == [
+        "Spanish Olive Oil"
+    ]
+    assert [item.name for item in provider.search("olive oil", "fr")] == [
+        "French Olive Oil"
+    ]
+    assert requested.count("https://feed.example/es.json") == 1
+
+
+def test_config_parses_markets_and_feeds(monkeypatch):
+    monkeypatch.setenv("AWIN_PUBLISHER_ID", "publisher")
+    monkeypatch.setenv("AWIN_ACCESS_TOKEN", "token")
+    monkeypatch.delenv("AWIN_ADVERTISER_ID", raising=False)
+    monkeypatch.delenv("AWIN_PRODUCT_FEED_URL", raising=False)
+    monkeypatch.setenv("AWIN_MARKETS", "es,fr")
+    monkeypatch.setenv(
+        "AWIN_PRODUCT_FEEDS",
+        json.dumps(
+            [
+                {"url": "https://feed.example/es.json", "market": "es"},
+                {"url": "https://feed.example/fr.json", "market": "fr"},
+            ]
+        ),
+    )
+    config = AwinConfig.from_env()
+    assert config.markets == ("es", "fr")
+    assert [(feed.url, feed.market) for feed in config.feeds] == [
+        ("https://feed.example/es.json", "es"),
+        ("https://feed.example/fr.json", "fr"),
+    ]
