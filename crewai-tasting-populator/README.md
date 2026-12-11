@@ -113,5 +113,15 @@ generated files. See `docs/PROVIDERS.md` for adding providers and
 
 ## Debugging
 
-`.vscode/launch.json` at the repository root has ready-to-run configurations for
-listing providers and building the sample catalog.
+`.vscode/launch.json` at the repository root has ready-to-run configurations:
+
+- **list providers** — no credentials needed.
+- **generate tasting** — reads `examples/theme-request.json` and needs the Awin
+  values in `.env`.
+- **build sample catalog** — renders `examples/templates` into `output/site`.
+
+In VS Code, open the repository root, select
+`crewai-tasting-populator/.venv/bin/python` as the interpreter
+(`Python: Select Interpreter`), then run a configuration from the Run and Debug
+panel (`Ctrl+Shift+D`). Each configuration loads `crewai-tasting-populator/.env`
+and sets `PYTHONPATH` to the package `src` directory.
