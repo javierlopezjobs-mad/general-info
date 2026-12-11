@@ -57,7 +57,7 @@ class AwinProvider:
         feed_specs = self._feed_specs(market)
         if not feed_specs:
             raise ValueError(
-                "AWIN_PRODUCT_FEEDS or AWIN_PRODUCT_FEED_URL is required to search Awin products"
+                "Awin product discovery needs a feed: set AWIN_PRODUCT_FEEDS (JSON array) or AWIN_PRODUCT_FEED_URL in .env"
             )
         tokens = [token for token in query.lower().split() if token]
         matches: list[CandidateProduct] = []

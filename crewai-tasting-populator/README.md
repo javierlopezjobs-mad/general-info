@@ -47,6 +47,11 @@ cp .env.example .env
 Secrets should live only in `.env` for local runs and in your CI/deploy
 provider's secret store; commit `.env.example` with placeholders instead.
 
+`generate` needs a product feed: set `AWIN_PRODUCT_FEEDS` (JSON array of
+`{ "url", "market" }` entries) or the legacy `AWIN_PRODUCT_FEED_URL`. The
+current Awin adapter expects JSON with a `products` list (or a top-level list);
+CSV/XML datafeeds need a parser first.
+
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `AWIN_PUBLISHER_ID` | Awin | Awin publisher id |

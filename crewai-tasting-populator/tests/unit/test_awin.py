@@ -113,7 +113,7 @@ def test_basket_is_optional():
 
 def test_search_requires_feed_url():
     provider = AwinProvider(_config(feed_url=""), http_get=_feed_getter)
-    with pytest.raises(ValueError, match="AWIN_PRODUCT_FEEDS or AWIN_PRODUCT_FEED_URL"):
+    with pytest.raises(ValueError, match="AWIN_PRODUCT_FEEDS"):
         provider.search("olive", "es")
 
 
