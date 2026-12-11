@@ -75,11 +75,14 @@ class AwinProvider:
     def build_product_link(self, product: CandidateProduct) -> CommerceLink | None:
         if product.url is None:
             return None
+        advertiser_id = product.merchantId or self._config.advertiser_id
+        if not advertiser_id:
+            return None
         return CommerceLink(
             provider=self.id,
             url=build_deep_link(
                 self._config.publisher_id,
-                self._config.advertiser_id,
+                advertiser_id,
                 str(product.url),
             ),
         )
@@ -111,6 +114,16 @@ class AwinProvider:
             if not isinstance(url, str) or not url.lower().startswith(("http://", "https://")):
                 url = None
             barcode = entry.get("barcode") or entry.get("ean") or entry.get("gtin")
+            advertiser_id = _first_value(
+                entry,
+                "advertiser_id",
+                "advertiserId",
+                "programme_id",
+                "programId",
+                "merchant_id",
+                "merchantId",
+                "awinmid",
+            )
             products.append(
                 CandidateProduct(
                     provider="awin",
@@ -120,6 +133,15 @@ class AwinProvider:
                     url=url,
                     barcode=(str(barcode).strip() if barcode else None),
                     merchant=(str(entry["merchant"]).strip() if entry.get("merchant") else None),
+                    merchantId=(str(advertiser_id).strip() if advertiser_id else None),
                 )
             )
         return products
+
+
+def _first_value(entry: dict[str, Any], *keys: str) -> Any:
+    for key in keys:
+        value = entry.get(key)
+        if value not in (None, ""):
+            return value
+    return None

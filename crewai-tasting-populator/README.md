@@ -44,7 +44,7 @@ provider's secret store; commit `.env.example` with placeholders instead.
 | --- | --- | --- |
 | `AWIN_PUBLISHER_ID` | Awin | Awin publisher id |
 | `AWIN_ACCESS_TOKEN` | Awin | Awin API token |
-| `AWIN_ADVERTISER_ID` | Awin | Awin advertiser/merchant id used in deep links |
+| `AWIN_ADVERTISER_ID` | no | Optional fallback; advertiser/program ids are read per product from the feed |
 | `AWIN_PRODUCT_FEED_URL` | generate | Product feed URL used for search |
 | `AWIN_MARKET` | no | Market code, default `es` |
 | `AWIN_API_BASE` | no | Awin API base, default `https://api.awin.com` |

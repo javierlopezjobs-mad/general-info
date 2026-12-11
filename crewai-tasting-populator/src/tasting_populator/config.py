@@ -20,7 +20,7 @@ def _optional(name: str, default: str = "") -> str:
 class AwinConfig:
     publisher_id: str
     access_token: str
-    advertiser_id: str
+    advertiser_id: str = ""
     market: str = "es"
     api_base: str = "https://api.awin.com"
     feed_url: str = ""
@@ -30,7 +30,7 @@ class AwinConfig:
         return cls(
             publisher_id=_require("AWIN_PUBLISHER_ID"),
             access_token=_require("AWIN_ACCESS_TOKEN"),
-            advertiser_id=_require("AWIN_ADVERTISER_ID"),
+            advertiser_id=_optional("AWIN_ADVERTISER_ID", ""),
             market=_optional("AWIN_MARKET", "es"),
             api_base=_optional("AWIN_API_BASE", "https://api.awin.com"),
             feed_url=_optional("AWIN_PRODUCT_FEED_URL", ""),

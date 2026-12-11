@@ -72,6 +72,7 @@ class CandidateProduct(BaseModel):
     url: HttpUrl | None = None
     barcode: str | None = None
     merchant: str | None = None
+    merchantId: str | None = None
 
 
 class ProductEvidence(BaseModel):

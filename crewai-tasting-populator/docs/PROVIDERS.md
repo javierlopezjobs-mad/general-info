@@ -27,6 +27,9 @@ class ProductProvider(Protocol):
   cart; the app falls back to individual product links.
 - Only emit `http`/`https` URLs and keep them within the link length cap.
 - Record provider product ids as evidence so matches can be reviewed.
+- Keep merchant/advertiser/program ids per product in `CandidateProduct.merchantId`;
+  a single global advertiser id does not work for multi-merchant feeds. A global
+  config value is only a fallback for feeds that omit the id.
 
 The first provider is Awin. Amazon can be added later as its own adapter without
 touching the catalog, the template schema, or the app contract.
