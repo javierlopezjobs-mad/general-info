@@ -2,11 +2,11 @@
 
 ## Why
 
-Creating high-quality tasting content for Tasting Partner currently requires manual product research, data normalization, and JSON authoring. A CrewAI-based workflow can automate the repetitive parts: discovering relevant products for a theme, verifying them against Open Food Facts, collecting tasting notes, and assembling a standards-compliant tasting JSON. Publishing those files to a public catalog also lets the app offer new curated tastings without shipping an app update. Each published tasting also gets a human-readable web page so its contents can be reviewed directly and discovered by search engines and LLMs.
+Creating high-quality tasting content for Tasting Partner currently requires manual product research, data normalization, and JSON authoring. A provider-agnostic Python workflow, with an optional CrewAI agent adapter, can automate the repetitive parts: discovering relevant products for a theme, verifying them against Open Food Facts, collecting tasting notes, and assembling a standards-compliant tasting JSON. Publishing those files to a public catalog also lets the app offer new curated tastings without shipping an app update. Each published tasting also gets a human-readable web page so its contents can be reviewed directly and discovered by search engines and LLMs.
 
 ## What Changes
 
-- Propose a new CrewAI project that generates tasting JSON files compatible with the Tasting Partner tasting/template format used in `javierlopezjobs-mad/tasting-party-app`.
+- Propose a new provider-agnostic Python project (with an optional CrewAI adapter) that generates tasting JSON files compatible with the Tasting Partner tasting/template format used in `javierlopezjobs-mad/tasting-party-app`.
 - Add a multi-agent pipeline that, given a tasting theme (for example, "aceites de oliva virgen de Jaén"), produces a complete tasting draft:
   - select candidate products for the theme through a pluggable product-provider layer, where each provider is a dedicated agent/adapter behind a common interface (first provider: Awin; Amazon and others added later as separate provider agents),
   - verify/match products in Open Food Facts,
@@ -25,7 +25,7 @@ Creating high-quality tasting content for Tasting Partner currently requires man
 ## Capabilities
 
 ### New Capabilities
-- `crewai-tasting-populator`: A CrewAI project that generates theme-based tasting JSON drafts from pluggable product-provider integrations (Awin first, one agent per provider) and Open Food Facts data, enriches them with tasting notes, validates them against Tasting Partner format expectations, and publishes them to the Cloudflare Pages tasting catalog.
+- `crewai-tasting-populator`: A provider-agnostic Python project that generates theme-based tasting JSON drafts from pluggable product-provider integrations (Awin first, one adapter per provider with an optional CrewAI agent) and Open Food Facts data, enriches them with tasting notes, validates them against Tasting Partner format expectations, and publishes them to the Cloudflare Pages tasting catalog.
 - `remote-tasting-catalog` (in `tasting-party-app` + Cloudflare Pages): A statically hosted catalog of published tastings with per-tasting HTML pages, a catalog index, raw JSON files, and a manifest; plus an on-launch background sync that downloads new or updated tastings, validates them, caches them locally, and merges them with bundled templates while degrading gracefully offline.
 
 ### Modified Capabilities
@@ -34,7 +34,7 @@ Creating high-quality tasting content for Tasting Partner currently requires man
 
 ## Impact
 
-- **New project/codebase**: A Python CrewAI project (agents, tasks, tools, config, and CLI/runner) for tasting generation. Proposed location is a new repository or a dedicated directory; this proposal does not create that implementation.
+- **New project/codebase**: A Python project (provider adapters, tools, config, and CLI/runner, with an optional CrewAI agent layer) for tasting generation. Proposed location is a new repository or a dedicated directory; this proposal does not create that implementation.
 - **New published surface**: A Cloudflare Pages catalog site that the generator deploys to, including per-tasting HTML pages, a catalog index, raw tasting JSON files, and a manifest. The HTML is rendered from the same validated JSON as the app files so the two cannot drift. Publication is optional per run and must never replace an existing published file when validation fails.
 - **Public pages (SEO and LLM discovery)**:
   - Generate static, crawlable HTML for every tasting and locale with stable slugs and canonical URLs, semantic headings, a clear product list, tasting notes, sources, provider links, and the freshness marker.

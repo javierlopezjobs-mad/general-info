@@ -17,9 +17,9 @@
 - [ ] 2.6 Guarantee that a failed or invalid sync leaves cached and bundled templates unchanged and never blocks startup
 - [ ] 2.7 Add tests for only-changed downloads, invalid file rejection, unsupported versions, offline fallback, restart persistence, and absent-entry retention
 
-## 3. CrewAI project scaffold
+## 3. Project scaffold
 
-- [x] 3.1 Create the Python project structure with CrewAI, Pydantic, and pytest dependencies and configuration
+- [x] 3.1 Create the Python project structure with Pydantic and pytest, plus an optional CrewAI extra
 - [x] 3.2 Define Pydantic models for the template definition, `tasting-share` envelope, payload, product, and `CommerceLink`
 - [x] 3.3 Add a CLI runner that accepts theme, locale(s), provider, and output path
 - [x] 3.4 Add README usage, configuration variables, and a `.vscode/launch.json` debug entry for the runner
@@ -28,7 +28,7 @@
 
 - [x] 4.1 Define the `ProductProvider` interface (`search`, `buildProductLink`, optional `buildBasketLink`)
 - [x] 4.2 Add a provider registry/factory driven by configuration
-- [x] 4.3 Wire each provider to its own agent/tool without leaking provider details into the pipeline
+- [x] 4.3 Provide an optional CrewAI agent/tool per provider behind the crew extra without leaking provider details into the default pipeline
 - [x] 4.4 Add unit tests using a fake provider that exercises the interface and missing-basket behaviour
 - [x] 4.5 Document how to add a new provider agent without changing the tasting schema
 

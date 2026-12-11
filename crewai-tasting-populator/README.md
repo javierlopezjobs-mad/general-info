@@ -1,6 +1,6 @@
 # Tasting Populator
 
-CrewAI-based pipeline that turns a tasting theme into a Tasting Partner template
+Deterministic, provider-agnostic pipeline that turns a tasting theme into a Tasting Partner template
 JSON, then renders a static Cloudflare Pages catalog with a human-readable HTML
 page, the raw JSON the app consumes, a manifest, and SEO/LLM discovery files.
 
@@ -16,6 +16,13 @@ Commerce links are provider-agnostic: `{ "provider": "awin", "url": "…" }` on 
 product and an optional tasting-level basket link with the same shape. Awin is
 the first provider; Amazon or others are added as new provider adapters without
 changing the tasting schema.
+
+## CrewAI (optional)
+
+The default CLI and pipeline are deterministic and do not require CrewAI or an
+LLM key. `providers/agents.py` exposes an optional provider search tool and
+agent builder behind the `crew` extra for interactive, agent-based research; the
+`generate` command does not use it.
 
 ## Setup
 

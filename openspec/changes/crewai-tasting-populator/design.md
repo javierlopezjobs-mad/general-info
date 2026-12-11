@@ -2,7 +2,7 @@
 
 Tasting Partner currently ships a small set of curated tasting templates: JSON files with a `templateId`, an `updatedAt` freshness marker, and a `locales` map whose values are `tasting-share` envelopes (`version`, `kind`, `payload`). Templates are instantiated by running their envelope through the same validation and sanitisation path used for shared tastings, which intentionally drops fields it does not know. The app's `Product` record and share payload currently have no place for a product URL or a tasting-level basket/cart URL.
 
-This change lives in `javierlopezjobs-mad/general-info` as planning artifacts for a new CrewAI project, but the consuming schema lives in `javierlopezjobs-mad/tasting-party-app`. The proposal has been revised so commerce links are provider-agnostic rather than Amazon-specific: the first provider is Awin, and future providers (for example Amazon) are added as separate provider agents without changing the tasting schema.
+This change lives in `javierlopezjobs-mad/general-info` as planning artifacts for a new provider-agnostic Python project with an optional CrewAI adapter, but the consuming schema lives in `javierlopezjobs-mad/tasting-party-app`. The proposal has been revised so commerce links are provider-agnostic rather than Amazon-specific: the first provider is Awin, and future providers (for example Amazon) are added as separate provider agents without changing the tasting schema.
 
 Published tastings are no longer only files the app downloads. The proposal now defines a Cloudflare Pages catalog that serves, for every tasting, a human-readable HTML page (optimised for search engines and LLM discovery), the raw tasting JSON the app consumes, a catalog index, and a machine-readable manifest. The app syncs the manifest in the background on launch, caches what it downloads, and keeps working offline from bundled templates and the last successful cache.
 
@@ -10,7 +10,7 @@ Published tastings are no longer only files the app downloads. The proposal now 
 
 **Goals:**
 - Define a provider-agnostic commerce-link model shared by generated templates, template instantiation, and shared tastings.
-- Define a pluggable provider interface with one agent/adapter per provider; implement Awin first.
+- Define a pluggable provider interface with one adapter per provider plus an optional CrewAI agent/tool; implement Awin first.
 - Define a static Cloudflare Pages catalog that publishes readable HTML, raw JSON, a catalog index, a manifest, and SEO/LLM discovery artifacts for every tasting.
 - Define a non-blocking on-launch catalog sync that downloads only new/changed tastings, validates and caches them, merges them with bundled templates, and degrades gracefully offline.
 - Keep the app change additive and backward compatible: existing templates and older app versions keep working.
@@ -18,7 +18,7 @@ Published tastings are no longer only files the app downloads. The proposal now 
 - Keep the implementation planning-only in this change (no code yet).
 
 **Non-Goals:**
-- Implementing the CrewAI project or any app code in this change.
+- Requiring CrewAI or an LLM key for the default deterministic pipeline, or implementing any app code in this change.
 - Providers beyond Awin in the first version; Amazon is a later provider agent.
 - Fully automated unsupervised publishing, price tracking, or an in-app catalog administration UI.
 - A dynamic CMS, server-side rendering, custom analytics, or user accounts on the public pages.
@@ -35,7 +35,7 @@ Define a `ProductProvider` boundary with a stable, small surface:
 - `buildProductLink(product) -> CommerceLink | null`
 - `buildBasketLink(products) -> CommerceLink | null` (optional capability)
 
-Each provider is implemented as its own CrewAI agent/tool plus a typed adapter. A registry/factory selects providers from configuration. The pipeline depends on the interface, never on a concrete provider.
+Each provider is implemented as a typed adapter, with an optional CrewAI agent/tool wrapper behind the `crew` extra. A registry/factory selects providers from configuration. The default pipeline depends on the interface, never on a concrete provider or on CrewAI.
 
 **Why:** the proposal explicitly wants generic links with an agent per provider. Isolating each provider keeps affiliate credentials, deep-link formats, and marketplace quirks out of the tasting schema and the rest of the pipeline. Adding Amazon later becomes a new adapter, not a schema change.
 
@@ -139,11 +139,11 @@ Each generated product records provider identity/URL and Open Food Facts code/UR
 
 **Why:** generated content must not fabricate product facts, and a wrong affiliate link is worse than a missing one.
 
-### Decision: Python/CrewAI stack with typed models and schema validation
+### Decision: Python stack with typed models and optional CrewAI agents
 
-Use CrewAI for agents/tasks, Pydantic models for the generated JSON, and a JSON-schema check against the Tasting Partner envelope before export. Keep provider adapters thin and testable independently of CrewAI.
+Use Pydantic models for the generated JSON and a JSON-schema check against the Tasting Partner envelope before export. The default pipeline is deterministic; optional CrewAI agents/tasks live behind the `crew` extra. Keep provider adapters thin and testable independently of CrewAI.
 
-**Why:** typed models catch schema drift early; keeping adapters separate lets them be unit-tested without running a full crew.
+**Why:** typed models catch schema drift early; keeping the deterministic path separate from optional agents means generation and tests run without an LLM key or a crew.
 
 ## Risks / Trade-offs
 
@@ -168,7 +168,7 @@ Use CrewAI for agents/tasks, Pydantic models for the generated JSON, and a JSON-
 2. **Catalog sync next:** ship the non-blocking manifest sync with an empty or bundled-only catalog, proving cache, merge, and offline fallback before real content exists.
 3. **Publish JSON and manifest:** deploy the validated tasting JSON files and manifest to Cloudflare Pages; older app versions simply ignore the catalog.
 4. **Enable HTML and discovery artifacts:** render per-tasting pages, index, sitemap, robots, `llms.txt`, and structured data from the same validated JSON, and verify them in staging.
-5. **CrewAI last:** generate drafts with Awin links, validate the envelope, review, and publish through the chosen Cloudflare path.
+5. **Publish last:** generate drafts with Awin links, validate the envelope, review, and publish through the chosen Cloudflare path.
 6. **Rollback:** stop publishing and point the app at an empty manifest or disable sync; cached and bundled templates keep the app working. Removing catalog pages does not require an app release, and no stored-data migration is needed.
 
 ## Open Questions
@@ -178,7 +178,7 @@ Use CrewAI for agents/tasks, Pydantic models for the generated JSON, and a JSON-
 - Select the Cloudflare Pages deploy mechanism (Direct Upload vs a Git-backed Pages project).
 - Define the manifest schema and version, and whether entries absent from the manifest should eventually be pruned from the app cache.
 - Choose the slug strategy and localized URL scheme (per-locale paths vs query/locale prefixes) and confirm canonical/`hreflang` behaviour.
-- Choose the static HTML generator and whether it runs in the CrewAI project or a separate build step.
+- Choose the static HTML generator and whether it runs in the pipeline or a separate build step.
 - Decide the `llms.txt` contents and which schema.org types best represent a tasting without implying ratings.
 - Define cache headers and conditional-request behaviour (ETag/Last-Modified vs `updatedAt`/hash comparison).
 - Decide how catalog tastings are surfaced relative to bundled templates in the app UI.
