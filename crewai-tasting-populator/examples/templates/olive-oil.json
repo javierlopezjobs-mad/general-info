@@ -1,0 +1,48 @@
+{
+  "templateId": "olive-oil-jaen",
+  "updatedAt": "2026-12-11",
+  "locales": {
+    "en": {
+      "version": 2,
+      "kind": "tasting-share",
+      "payload": {
+        "name": "Jaén extra virgin olive oils",
+        "description": "A short lineup to compare aroma, bitterness, and balance.",
+        "products": [
+          {
+            "name": "Extra Virgin Olive Oil",
+            "brand": "Finca",
+            "quantity": "500 ml",
+            "barcode": "1234567890123",
+            "note": "Grassy and peppery.",
+            "link": {
+              "provider": "awin",
+              "url": "https://www.awin1.com/cread.php?awinmid=1&awinaffid=2&ued=https%3A%2F%2Fmerchant.example%2Folive-oil"
+            }
+          }
+        ]
+      }
+    },
+    "es": {
+      "version": 2,
+      "kind": "tasting-share",
+      "payload": {
+        "name": "Aceites de oliva virgen extra de Jaén",
+        "description": "Una selección breve para comparar aroma, amargor y equilibrio.",
+        "products": [
+          {
+            "name": "Extra Virgin Olive Oil",
+            "brand": "Finca",
+            "quantity": "500 ml",
+            "barcode": "1234567890123",
+            "note": "Herbáceo y picante.",
+            "link": {
+              "provider": "awin",
+              "url": "https://www.awin1.com/cread.php?awinmid=1&awinaffid=2&ued=https%3A%2F%2Fmerchant.example%2Folive-oil"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

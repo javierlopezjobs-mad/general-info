@@ -1,0 +1,17 @@
+{
+  "templateId": "olive-oil-jaen",
+  "query": "aceite de oliva virgen extra Jaén",
+  "markets": ["es"],
+  "names": {
+    "en": "Jaén extra virgin olive oils",
+    "es": "Aceites de oliva virgen extra de Jaén"
+  },
+  "descriptions": {
+    "en": "A short lineup to compare aroma, bitterness, and balance.",
+    "es": "Una selección breve para comparar aroma, amargor y equilibrio."
+  },
+  "sourceUrls": {
+    "en": {},
+    "es": {}
+  }
+}
