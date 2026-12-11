@@ -19,50 +19,50 @@
 
 ## 3. CrewAI project scaffold
 
-- [ ] 3.1 Create the Python project structure with CrewAI, Pydantic, and pytest dependencies and configuration
-- [ ] 3.2 Define Pydantic models for the template definition, `tasting-share` envelope, payload, product, and `CommerceLink`
-- [ ] 3.3 Add a CLI runner that accepts theme, locale(s), provider, and output path
-- [ ] 3.4 Add README usage, configuration variables, and a `.vscode/launch.json` debug entry for the runner
+- [x] 3.1 Create the Python project structure with CrewAI, Pydantic, and pytest dependencies and configuration
+- [x] 3.2 Define Pydantic models for the template definition, `tasting-share` envelope, payload, product, and `CommerceLink`
+- [x] 3.3 Add a CLI runner that accepts theme, locale(s), provider, and output path
+- [x] 3.4 Add README usage, configuration variables, and a `.vscode/launch.json` debug entry for the runner
 
 ## 4. Provider abstraction
 
-- [ ] 4.1 Define the `ProductProvider` interface (`search`, `buildProductLink`, optional `buildBasketLink`)
-- [ ] 4.2 Add a provider registry/factory driven by configuration
-- [ ] 4.3 Wire each provider to its own agent/tool without leaking provider details into the pipeline
-- [ ] 4.4 Add unit tests using a fake provider that exercises the interface and missing-basket behaviour
-- [ ] 4.5 Document how to add a new provider agent without changing the tasting schema
+- [x] 4.1 Define the `ProductProvider` interface (`search`, `buildProductLink`, optional `buildBasketLink`)
+- [x] 4.2 Add a provider registry/factory driven by configuration
+- [x] 4.3 Wire each provider to its own agent/tool without leaking provider details into the pipeline
+- [x] 4.4 Add unit tests using a fake provider that exercises the interface and missing-basket behaviour
+- [x] 4.5 Document how to add a new provider agent without changing the tasting schema
 
 ## 5. Awin provider
 
-- [ ] 5.1 Implement the Awin adapter for authentication, product search, and deep-link generation
-- [ ] 5.2 Implement optional basket/cart link generation and return no link when Awin cannot provide one
-- [ ] 5.3 Add configuration for Awin credentials and target market, failing readably when credentials are missing
-- [ ] 5.4 Add fixture-based tests for Awin search and link building without live network calls
+- [x] 5.1 Implement the Awin adapter for authentication, product search, and deep-link generation
+- [x] 5.2 Implement optional basket/cart link generation and return no link when Awin cannot provide one
+- [x] 5.3 Add configuration for Awin credentials and target market, failing readably when credentials are missing
+- [x] 5.4 Add fixture-based tests for Awin search and link building without live network calls
 
 ## 6. Research and verification pipeline
 
-- [ ] 6.1 Implement Open Food Facts matching with recorded evidence and a confidence score per product
-- [ ] 6.2 Implement web tasting-note collection with source capture and no fabricated facts
-- [ ] 6.3 Add the low-confidence review gate so flagged products are not auto-published
-- [ ] 6.4 Compose per-locale `tasting-share` payloads with product links and the optional basket link
+- [x] 6.1 Implement Open Food Facts matching with recorded evidence and a confidence score per product
+- [x] 6.2 Implement web tasting-note collection with source capture and no fabricated facts
+- [x] 6.3 Add the low-confidence review gate so flagged products are not auto-published
+- [x] 6.4 Compose per-locale `tasting-share` payloads with product links and the optional basket link
 
 ## 7. Validation, export, and publication pipeline
 
-- [ ] 7.1 Validate the generated draft against the template envelope and `CommerceLink` rules before export
-- [ ] 7.2 Ensure only accepted URL schemes and shapes are exported, dropping or rejecting unsafe links
-- [ ] 7.3 Export the template-definition JSON file with `templateId`, `updatedAt`, and locale content
-- [ ] 7.4 Publish only validated and review-approved tastings, and leave existing published files unchanged on failure
-- [ ] 7.5 Document Awin terms and the required affiliate disclosure before enabling production use
+- [x] 7.1 Validate the generated draft against the template envelope and `CommerceLink` rules before export
+- [x] 7.2 Ensure only accepted URL schemes and shapes are exported, dropping or rejecting unsafe links
+- [x] 7.3 Export the template-definition JSON file with `templateId`, `updatedAt`, and locale content
+- [x] 7.4 Publish only validated and review-approved tastings, and leave existing published files unchanged on failure
+- [x] 7.5 Document Awin terms and the required affiliate disclosure before enabling production use
 
 ## 8. Cloudflare Pages catalog (HTML, SEO, LLM discovery)
 
-- [ ] 8.1 Select the static build/deploy mechanism (Pages Direct Upload or a Git-backed Pages project)
-- [ ] 8.2 Generate a human-readable HTML page and raw JSON file for every approved tasting and locale, with stable locale-aware slugs
-- [ ] 8.3 Generate the catalog index page and the manifest (`templateId`, `updatedAt`, locales, HTML URL, JSON URL, optional hash)
-- [ ] 8.4 Add SEO metadata: title, meta description, canonical URLs, per-locale `hreflang`, Open Graph/Twitter, `sitemap.xml`, and `robots.txt`
-- [ ] 8.5 Add LLM discovery: `llms.txt`, semantic headings, readable product/notes/sources sections, links to raw JSON, and JSON-LD (`ItemList`/`Product` with offer URLs and barcodes where available)
-- [ ] 8.6 Add tests or golden checks that rendered copy and structured data match the validated JSON and never introduce ratings or nutrition it does not contain
-- [ ] 8.7 Ensure unapproved drafts are not published/indexable (`noindex` or staging) and that HTML and JSON are generated from one build input
+- [x] 8.1 Select the static build/deploy mechanism (Pages Direct Upload or a Git-backed Pages project)
+- [x] 8.2 Generate a human-readable HTML page and raw JSON file for every approved tasting and locale, with stable locale-aware slugs
+- [x] 8.3 Generate the catalog index page and the manifest (`templateId`, `updatedAt`, locales, HTML URL, JSON URL, optional hash)
+- [x] 8.4 Add SEO metadata: title, meta description, canonical URLs, per-locale `hreflang`, Open Graph/Twitter, `sitemap.xml`, and `robots.txt`
+- [x] 8.5 Add LLM discovery: `llms.txt`, semantic headings, readable product/notes/sources sections, links to raw JSON, and JSON-LD (`ItemList`/`Product` with offer URLs and barcodes where available)
+- [x] 8.6 Add tests or golden checks that rendered copy and structured data match the validated JSON and never introduce ratings or nutrition it does not contain
+- [x] 8.7 Ensure unapproved drafts are not published/indexable (`noindex` or staging) and that HTML and JSON are generated from one build input
 
 ## 9. Cross-repo spec sync
 

@@ -1,0 +1,98 @@
+# Tasting Populator
+
+CrewAI-based pipeline that turns a tasting theme into a Tasting Partner template
+JSON, then renders a static Cloudflare Pages catalog with a human-readable HTML
+page, the raw JSON the app consumes, a manifest, and SEO/LLM discovery files.
+
+## What it produces
+
+For every approved tasting:
+
+- `tastings/<slug>.json` — the template definition consumed by the app
+- `<locale>/tastings/<slug>.html` — a reviewable, crawlable page
+- `index.html`, `manifest.json`, `sitemap.xml`, `robots.txt`, `llms.txt`
+
+Commerce links are provider-agnostic: `{ "provider": "awin", "url": "…" }` on a
+product and an optional tasting-level basket link with the same shape. Awin is
+the first provider; Amazon or others are added as new provider adapters without
+changing the tasting schema.
+
+## Setup
+
+```bash
+cd crewai-tasting-populator
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+# optional, for running the CrewAI agents:
+pip install -e ".[crew]"
+```
+
+## Configuration
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `AWIN_PUBLISHER_ID` | Awin | Awin publisher id |
+| `AWIN_ACCESS_TOKEN` | Awin | Awin API token |
+| `AWIN_ADVERTISER_ID` | Awin | Awin advertiser/merchant id used in deep links |
+| `AWIN_PRODUCT_FEED_URL` | Awin | Product feed URL used for search |
+| `AWIN_MARKET` | no | Market code, default `es` |
+| `AWIN_API_BASE` | no | Awin API base, default `https://api.awin.com` |
+| `PROVIDER` | no | Provider id, default `awin` |
+| `TASTING_LOCALES` | no | Comma-separated locales, default `en,es` |
+| `MIN_MATCH_CONFIDENCE` | no | Review threshold, default `0.75` |
+| `CATALOG_SITE_URL` | publish | Public catalog base URL |
+| `CLOUDFLARE_PAGES_PROJECT` | publish | Pages project name |
+| `TASTING_APPROVED` | publish | `true` only for reviewed drafts |
+
+## Usage
+
+```bash
+# list providers
+tasting-populator providers
+
+# generate a draft (writes <templateId>.json and .draft.json)
+tasting-populator generate --request examples/theme-request.json --output-dir output/templates
+
+# render the catalog locally
+tasting-populator catalog --templates output/templates \
+  --site-url https://tastings.example.com --output output/site
+
+# build and deploy with Cloudflare Pages Direct Upload (wrangler)
+tasting-populator publish --templates output/templates \
+  --site-url https://tastings.example.com --output output/site \
+  --project tasting-catalog --approved
+```
+
+Publishing without `--approved` fails unless `--staging` is passed; staging
+builds are `noindex` and are never deployed. A failed build or deploy leaves the
+previously published files untouched.
+
+## Theme request format
+
+```json
+{
+  "templateId": "olive-oil-jaen",
+  "query": "aceite de oliva virgen extra Jaén",
+  "market": "es",
+  "names": { "en": "Jaén extra virgin olive oils", "es": "Aceites de oliva virgen extra de Jaén" },
+  "descriptions": { "en": "…", "es": "…" },
+  "sourceUrls": {
+    "en": { "Product name": ["https://example.com/review"] },
+    "es": { "Product name": ["https://example.es/articulo"] }
+  }
+}
+```
+
+## Deploy mechanism
+
+The selected mechanism is **Cloudflare Pages Direct Upload** via
+`npx wrangler pages deploy`. Direct Upload keeps the catalog independent of the
+app repo. A Git-backed Pages project can replace it later without changing the
+generated files. See `docs/PROVIDERS.md` for adding providers and
+`docs/AFFILIATE.md` for terms and disclosure.
+
+## Debugging
+
+`.vscode/launch.json` at the repository root has ready-to-run configurations for
+listing providers and building the sample catalog.

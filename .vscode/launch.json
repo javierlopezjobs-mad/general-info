@@ -1,0 +1,39 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Tasting Populator: list providers",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "tasting_populator.cli",
+      "args": [
+        "providers"
+      ],
+      "cwd": "${workspaceFolder}/crewai-tasting-populator",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/crewai-tasting-populator/src"
+      },
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Tasting Populator: build sample catalog",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "tasting_populator.cli",
+      "args": [
+        "catalog",
+        "${workspaceFolder}/crewai-tasting-populator/examples/templates",
+        "${workspaceFolder}/crewai-tasting-populator/output/templates",
+        "--site-url",
+        "https://tastings.example.com",
+        "--output",
+        "${workspaceFolder}/crewai-tasting-populator/output/site"
+      ],
+      "cwd": "${workspaceFolder}/crewai-tasting-populator",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/crewai-tasting-populator/src"
+      },
+      "console": "integratedTerminal"
+    }
+  ]
+}
